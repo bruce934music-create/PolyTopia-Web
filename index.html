@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小多邊形戰記</title>
+<style>
+  :root { --bg:#16303f; --panel:#e6edf1; --ink:#14262f; --line:#b9c8d0; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+         font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+         display:flex; flex-wrap:wrap; gap:16px; justify-content:center; align-items:flex-start; padding:16px; }
+  canvas { width:min(92vw,600px); aspect-ratio:1; background:#5fb3e6; border-radius:6px; cursor:pointer; touch-action:manipulation; }
+  #panel { width:min(92vw,260px); background:var(--panel); border-radius:6px; padding:16px; }
+  h2 { margin:0 0 8px; font-size:1.2rem; }
+  p { margin:6px 0; }
+  hr { border:0; border-top:1px solid var(--line); margin:12px 0; }
+  button { font:inherit; padding:8px 12px; margin:3px 3px 3px 0; border:1px solid var(--ink); background:#fff; color:var(--ink); border-radius:4px; cursor:pointer; }
+  button:hover:not(:disabled) { background:var(--ink); color:#fff; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button:focus-visible { outline:3px solid #f2c230; outline-offset:2px; }
+  .sw { width:28px; height:28px; padding:0; margin:2px; border-radius:50%; border:2px solid #fff; }
+  .sw.on { outline:3px solid var(--ink); }
+  details { font-size:.85rem; margin-top:8px; }
+  .msg { color:#b3261e; min-height:1.4em; }
+</style>
+</head>
+<body>
+<canvas id="board" width="600" height="600"></canvas>
+<div id="panel"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
