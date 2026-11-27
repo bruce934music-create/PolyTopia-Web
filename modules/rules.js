@@ -1,5 +1,5 @@
 import { unitAt, cityAt, dist } from './state.js';
-import { trainUnit, harvest } from './economy.js';
+import { trainUnit, harvest, expand } from './economy.js';
 import { endTurn } from './turn.js';
 
 const blocked = t => t === 'water' || t === 'mountain';
@@ -75,6 +75,7 @@ export function applyAction(state, action, data) {
     }
     case 'build': return trainUnit(s, action, data);
     case 'harvest': return harvest(s, action);
+    case 'expand': return expand(s, action);
     case 'endTurn': return { state: endTurn(s, data) };
   }
   return err('未知的指令');

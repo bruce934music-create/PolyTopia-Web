@@ -13,8 +13,8 @@ export function refreshSelection(s, ui, data) {
   } else if (sel.type === 'city') {
     const c = s.cities.find(c => c.id === sel.id);
     if (!c) { ui.selected = null; return; }
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
-      if (canHarvest(s, c.x + dx, c.y + dy, c.owner)) ui.harvestable.push({ x: c.x + dx, y: c.y + dy });
+    for (let dy = -c.range; dy <= c.range; dy++) for (let dx = -c.range; dx <= c.range; dx++)
+      if ((dx || dy) && canHarvest(s, c.x + dx, c.y + dy, c.owner)) ui.harvestable.push({ x: c.x + dx, y: c.y + dy });
   } else if (!canHarvest(s, sel.x, sel.y, s.currentPlayer)) ui.selected = null;
 }
 

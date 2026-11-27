@@ -2,7 +2,7 @@
 // { turn, currentPlayer, size, nextId, winner,
 //   map[y][x]: { terrain:'grass|forest|mountain|water', resource:null|'fruit'|'animal'|'ore'|'mine', owner?(礦坑擁有者) },
 //   players: [{ id, name, color, stars, isAI }],
-//   cities:  [{ id, owner|null, x, y, level, pop, capital }],
+//   cities:  [{ id, owner|null, x, y, level, pop, range, capital }],
 //   units:   [{ id, type, owner, x, y, hp, moved, attacked }] }
 export const PALETTE = ['#d9482b', '#2f6fd1', '#e0a419', '#7a3fb0', '#1f9d8a', '#e25aa5'];
 

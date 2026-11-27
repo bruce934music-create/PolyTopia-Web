@@ -6,16 +6,17 @@ export const HARVEST = {
   animal: { cost: 2, label: '狩獵動物' },
   ore:    { cost: 5, label: '蓋礦坑' },
 };
-const MINE_INCOME = 2, MAX_LEVEL = 5;
+const CITY_INCOME = 2, MINE_INCOME = 2, MAX_LEVEL = 5;
+export const EXPAND_COST = { 1: 6, 2: 10 }, MAX_RANGE = 3; // 目前範圍 → 擴張費用
 
-// 收入 = 城市等級總和 + 礦坑 × 2
+// 收入 = 城市數 × 2 + 礦坑 × 2
 export function calcIncome(s, pid) {
-  let sum = s.cities.filter(c => c.owner === pid).reduce((a, c) => a + c.level, 0);
+  let sum = s.cities.filter(c => c.owner === pid).length * CITY_INCOME;
   for (const row of s.map) for (const t of row) if (t.resource === 'mine' && t.owner === pid) sum += MINE_INCOME;
   return sum;
 }
 
-const nearCity = (s, x, y, pid) => s.cities.find(c => c.owner === pid && dist(c, { x, y }) <= 1);
+const nearCity = (s, x, y, pid) => s.cities.find(c => c.owner === pid && dist(c, { x, y }) <= c.range);
 export const canHarvest = (s, x, y, pid) => {
   const t = s.map[y]?.[x];
   return !!(t && HARVEST[t.resource] && nearCity(s, x, y, pid));
@@ -25,7 +26,7 @@ export const canHarvest = (s, x, y, pid) => {
 export function harvest(s, action) {
   const me = s.players[s.currentPlayer], { x, y } = action;
   const err = m => ({ state: s, error: m });
-  if (!canHarvest(s, x, y, me.id)) return err('只能採集自己城市周圍一格內的資源');
+  if (!canHarvest(s, x, y, me.id)) return err('只能採集自己城市範圍內的資源');
   const t = s.map[y][x], h = HARVEST[t.resource];
   if (me.stars < h.cost) return err('星星不足');
   me.stars -= h.cost;
@@ -36,6 +37,18 @@ export function harvest(s, action) {
     c.pop++;
     if (c.pop >= c.level + 1 && c.level < MAX_LEVEL) { c.pop -= c.level + 1; c.level++; }
   }
+  return { state: s };
+}
+
+// 擴張：花星星增加城市的採集範圍（每座城市都可以）
+export function expand(s, action) {
+  const me = s.players[s.currentPlayer], c = s.cities.find(c => c.id === action.cityId);
+  const err = m => ({ state: s, error: m });
+  if (!c || c.owner !== me.id) return err('不是你的城市');
+  if (c.range >= MAX_RANGE) return err('已達最大範圍');
+  const cost = EXPAND_COST[c.range];
+  if (me.stars < cost) return err('星星不足');
+  me.stars -= cost; c.range++;
   return { state: s };
 }
 

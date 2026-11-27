@@ -23,9 +23,11 @@ export function aiPlay(state, pid, data) {
     tryAttack();
   }
 
-  for (const c of s.cities.filter(c => c.owner === pid))   // 星星夠就採集周圍資源
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
+  for (const c of s.cities.filter(c => c.owner === pid)) { // 星星夠就採集範圍內資源，再擴張
+    for (let dy = -c.range; dy <= c.range; dy++) for (let dx = -c.range; dx <= c.range; dx++)
       if (s.players[pid].stars >= 4) run({ type: 'harvest', x: c.x + dx, y: c.y + dy });
+    if (s.players[pid].stars >= 10) run({ type: 'expand', cityId: c.id });
+  }
 
   for (const c of s.cities.filter(c => c.owner === pid)) {
     const pick = Math.random() < .5 ? 'archer' : 'warrior';

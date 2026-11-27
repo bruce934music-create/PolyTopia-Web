@@ -36,6 +36,7 @@ function redraw() {
   updateUI(state, ui, data, {
     build: (cityId, item) => dispatch({ type: 'build', cityId, item }),
     harvest: (x, y) => dispatch({ type: 'harvest', x, y }),
+    expand: cityId => dispatch({ type: 'expand', cityId }),
     endTurn, newGame, setColor, nextUnit,
   });
 }

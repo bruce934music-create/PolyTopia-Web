@@ -11,7 +11,7 @@ export function generateMap(state, data) {
     return { terrain, resource };
   }));
 
-  const addCity = (x, y, owner) => state.cities.push({ id: newId(state), owner, x, y, level: 1, pop: 0, capital: owner !== null });
+  const addCity = (x, y, owner) => state.cities.push({ id: newId(state), owner, x, y, level: 1, pop: 0, range: 1, capital: owner !== null });
   const starts = [[1, 1], [n - 2, n - 2], [n - 2, 1], [1, n - 2]];
   state.players.forEach((p, i) => {
     const [x, y] = starts[i];
