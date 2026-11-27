@@ -1,5 +1,0 @@
-{
-  "easy":   { "name": "簡單", "stars": 1, "skipRate": 0.35, "incomeBonus": -1, "harvestMin": 8, "expandMin": 99, "smart": false, "retreat": false },
-  "normal": { "name": "普通", "stars": 2, "skipRate": 0,    "incomeBonus": 0,  "harvestMin": 4, "expandMin": 10, "smart": false, "retreat": false },
-  "hard":   { "name": "困難", "stars": 3, "skipRate": 0,    "incomeBonus": 1,  "harvestMin": 3, "expandMin": 8,  "smart": true,  "retreat": true }
-}
