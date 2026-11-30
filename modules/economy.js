@@ -6,12 +6,13 @@ export const HARVEST = {
   animal: { cost: 2, label: '狩獵動物' },
   ore:    { cost: 5, label: '蓋礦坑' },
 };
-const CITY_INCOME = 2, MINE_INCOME = 2, MAX_LEVEL = 5;
+const MINE_INCOME = 2, MAX_LEVEL = 5;
 export const EXPAND_COST = { 1: 6, 2: 10 }, MAX_RANGE = 3; // 目前範圍 → 擴張費用
+export const cityIncome = c => c.level + 1;   // Lv1 = 2 星，每升一級多 1 星
 
-// 收入 = 城市數 × 2 + 礦坑 × 2
+// 收入 = 每座城市（等級 + 1）+ 礦坑 × 2
 export function calcIncome(s, pid) {
-  let sum = s.cities.filter(c => c.owner === pid).length * CITY_INCOME;
+  let sum = s.cities.filter(c => c.owner === pid).reduce((t, c) => t + cityIncome(c), 0);
   for (const row of s.map) for (const t of row) if (t.resource === 'mine' && t.owner === pid) sum += MINE_INCOME;
   return sum;
 }

@@ -1,6 +1,6 @@
 import { unitAt, cityAt, dist } from './state.js';
 import { trainUnit, harvest, expand } from './economy.js';
-import { endTurn } from './turn.js';
+import { endTurn, checkWinner } from './turn.js';
 
 const blocked = t => t === 'water' || t === 'mountain';
 
@@ -61,7 +61,7 @@ export function applyAction(state, action, data) {
       if (!getValidMoves(s, unit, data).some(p => p.x === action.x && p.y === action.y)) return err('無法移動到該處');
       unit.x = action.x; unit.y = action.y; unit.moved = true;
       const c = cityAt(s, unit.x, unit.y);
-      if (c && c.owner !== unit.owner) { c.owner = unit.owner; unit.attacked = true; } // 佔領後本回合結束
+      if (c && c.owner !== unit.owner) { c.owner = unit.owner; unit.attacked = true; checkWinner(s); } // 佔領後本回合結束
       return { state: s };
     }
     case 'attack': {

@@ -7,23 +7,58 @@ import { render } from './modules/render.js';
 import { bindInput, refreshSelection } from './modules/input.js';
 import { updateUI, renderStart } from './modules/ui.js';
 import { bindCheat, giveUnit } from './modules/cheat.js';
+import { saveGame, loadGame, clearSave, exportGame, importGame } from './modules/save.js';
 
 const load = async f => (await fetch(f)).json();
 const data = { units: await load('data/units.json'), difficulty: await load('data/difficulty.json') };
 const canvas = document.getElementById('board');
+const startEl = document.getElementById('start');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ui = { selected: null, moves: [], targets: [], harvestable: [], msg: '' };
 const pick = { color: PALETTE[0], level: 'normal' };   // 開始畫面的選擇
 let state, session = 0;
 
-function newGame() { renderStart(document.getElementById('start'), pick, data.difficulty, startGame); }
+function newGame() {
+  const saved = loadGame();
+  renderStart(startEl, pick, data.difficulty, {
+    start: startGame,
+    resume: saved && (() => loadState(saved)),
+    import: importFile,
+  });
+}
 
 function startGame() {
   session++;
   state = createState({ size: 12, players: 2, color: pick.color, difficulty: pick.level });
   generateMap(state, data);
+  begin();
+}
+
+// 讀入存檔（自動存檔或匯入的檔案）
+function loadState(s) {
+  session++;
+  state = s;
+  pick.color = s.players[0].color; pick.level = s.difficulty;
+  startEl.hidden = true;
+  begin();
+  runAI();   // 萬一存檔時剛好輪到電腦，就讓電腦接著下
+}
+
+async function importFile() {
+  const s = await importGame();
+  if (s) loadState(s); else alert('無法讀取這個存檔檔案');
+}
+
+function begin() {
   ui.selected = null; ui.msg = '';
+  persist();
   redraw();
+}
+
+// 自動存檔：只在輪到玩家時存；遊戲結束就清掉
+function persist() {
+  if (state.winner !== null) clearSave();
+  else if (!state.players[state.currentPlayer].isAI) saveGame(state);
 }
 
 function nextUnit() { // 跳到下一個還沒行動完的單位
@@ -41,26 +76,37 @@ function redraw() {
     build: (cityId, item) => dispatch({ type: 'build', cityId, item }),
     harvest: (x, y) => dispatch({ type: 'harvest', x, y }),
     expand: cityId => dispatch({ type: 'expand', cityId }),
+    exportSave: () => exportGame(state),
+    importSave: importFile,
     endTurn, newGame, nextUnit,
   });
 }
 
 function dispatch(action) {
   const r = applyAction(state, action, data);
-  if (r.error) ui.msg = r.error; else { state = r.state; ui.msg = ''; }
+  if (r.error) ui.msg = r.error; else { state = r.state; ui.msg = ''; persist(); }
   redraw();
 }
 
 async function endTurn() {
   if (state.units.some(u => u.owner === state.currentPlayer && !u.moved) &&
       !confirm('還有單位尚未移動，確定結束回合？')) return;
-  const sid = session;
   ui.selected = null;
   dispatch({ type: 'endTurn' });
+  runAI();
+}
+
+// 電腦連續行動，直到輪回玩家或分出勝負
+async function runAI() {
+  const sid = session;
   while (sid === session && state.winner === null && state.players[state.currentPlayer].isAI) {
-    for (const a of aiPlay(state, state.currentPlayer, data)) { await sleep(250); if (sid !== session) return; dispatch(a); }
+    for (const a of aiPlay(state, state.currentPlayer, data)) {
+      await sleep(250);
+      if (sid !== session || state.winner !== null) return;
+      dispatch(a);
+    }
     await sleep(300);
-    if (sid !== session) return;
+    if (sid !== session || state.winner !== null) return;
     dispatch({ type: 'endTurn' });
   }
 }
@@ -69,6 +115,6 @@ bindInput(canvas, () => state, ui, dispatch, redraw);
 bindCheat(type => {   // 工程模式：SHOW ME RIDER / SWORD / ARCHER
   if (!state || state.winner !== null || state.players[state.currentPlayer].isAI) return;
   const s = giveUnit(state, type, data);
-  if (s) { state = s; ui.msg = `工程模式：+1 ${data.units[type].name}`; redraw(); }
+  if (s) { state = s; ui.msg = `工程模式：+1 ${data.units[type].name}`; persist(); redraw(); }
 });
 newGame();

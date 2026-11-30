@@ -1,20 +1,24 @@
-import { calcIncome, HARVEST, canHarvest, EXPAND_COST, MAX_RANGE } from './economy.js';
+import { calcIncome, cityIncome, HARVEST, canHarvest, EXPAND_COST, MAX_RANGE } from './economy.js';
 import { PALETTE } from './state.js';
 import { svgIcon } from './sprites.js';
 
-// 開始畫面：選顏色與電腦難度，按開始後鎖定
-export function renderStart(el, pick, difficulty, onStart) {
+// 開始畫面：選顏色與電腦難度，按開始後鎖定；h = { start, resume(有自動存檔才有), import }
+export function renderStart(el, pick, difficulty, h) {
   el.hidden = false;
   el.innerHTML = `<div class="card"><h2>小多邊形戰記</h2><p>選擇你的顏色</p>
     <div>${PALETTE.map(c => `<button class="sw${c === pick.color ? ' on' : ''}" data-color="${c}" style="background:${c}" aria-label="顏色"></button>`).join('')}</div>
     <p>電腦難度</p>
     <div>${Object.entries(difficulty).map(([k, d]) =>
       `<button class="lv${k === pick.level ? ' on' : ''}" data-level="${k}">${svgIcon('star', 14).repeat(d.stars)} ${d.name}</button>`).join('')}</div>
-    <p><button id="go" class="go">開始遊戲</button></p></div>`;
-  const again = () => renderStart(el, pick, difficulty, onStart);
+    <p><button id="go" class="go">開始新遊戲</button></p>
+    <p>${h.resume ? '<button id="resume">繼續上次遊戲</button>' : ''}<button id="import-start">匯入存檔</button></p>
+    <p><small>V303</small></p></div>`;
+  const again = () => renderStart(el, pick, difficulty, h);
   el.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { pick.color = b.dataset.color; again(); });
   el.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { pick.level = b.dataset.level; again(); });
-  el.querySelector('#go').onclick = () => { el.hidden = true; onStart(); };
+  el.querySelector('#go').onclick = () => { el.hidden = true; h.start(); };
+  if (h.resume) el.querySelector('#resume').onclick = h.resume;
+  el.querySelector('#import-start').onclick = h.import;
 }
 
 export function updateUI(s, ui, data, h) {
@@ -31,7 +35,7 @@ export function updateUI(s, ui, data, h) {
     const hv = canHarvest(s, c.x, c.y, me.id) && HARVEST[s.map[c.y][c.x].resource];
     const ex = c.range < MAX_RANGE ? EXPAND_COST[c.range] : null;
     const pips = Array.from({ length: c.level + 1 }, (_, i) => `<span class="pip${i < c.pop ? ' on' : ''}"></span>`).join('');
-    html += `<p><b>城市 Lv${c.level}</b>　範圍 ${c.range}</p><p>${pips}</p>` +
+    html += `<p><b>城市 Lv${c.level}</b>　範圍 ${c.range}　<small>收入 +${cityIncome(c)}</small></p><p>${pips}</p>` +
       (hv ? `<button data-harvest-city ${me.stars < hv.cost ? 'disabled' : ''}>採集城內資源 ${cost(hv.cost)}</button>` : '') +
       (ex ? `<button data-expand ${me.stars < ex ? 'disabled' : ''}>擴張 ${cost(ex)}</button>` : '') +
       '<p>' + Object.entries(data.units).map(([k, d]) =>
@@ -52,11 +56,14 @@ export function updateUI(s, ui, data, h) {
     <button id="next">下一個單位</button>
     <button id="end" ${cur.isAI || s.winner !== null ? 'disabled' : ''}>結束回合</button>
     <button id="new">新遊戲</button>
+    <p><button id="export">匯出存檔</button><button id="import">匯入存檔</button></p>
     <details><summary>規則說明</summary><p>
     水果、鹿：在自己城市範圍內可採集，花 2 星，城市人口 +1，人口滿就升級。城市所在格的資源，從城市面板採集。<br>
-    水晶：花 5 星蓋礦坑，每回合 +2 星。每座城市每回合 +2 星。<br>
+    每座城市每回合 +（等級+1）星，Lv1 是 2 星，升級越多收入越高。水晶：花 5 星蓋礦坑，每回合 +2 星。<br>
+    佔領最後一座敵方城市就立刻獲勝。<br>
     森林和城市內防禦 +50%，進入森林後本回合不能再走。山和水不能通行。<br>
-    亮白框＝可行動，黃框＝已移動可攻擊，灰色＝已行動完。沒行動的單位下回合回血。</p></details>`;
+    亮白框＝可行動，黃框＝已移動可攻擊，灰色＝已行動完。沒行動的單位下回合回血。<br>
+    遊戲會自動存在這個瀏覽器裡，重新整理後按「繼續上次遊戲」。要換電腦或備份，請用「匯出存檔」下載 .json 檔。</p></details>`;
   el.innerHTML = html;
 
   el.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => h.build(sel.id, b.dataset.build)));
@@ -68,4 +75,6 @@ export function updateUI(s, ui, data, h) {
   el.querySelector('#next').addEventListener('click', h.nextUnit);
   el.querySelector('#end').addEventListener('click', h.endTurn);
   el.querySelector('#new').addEventListener('click', h.newGame);
+  el.querySelector('#export').addEventListener('click', h.exportSave);
+  el.querySelector('#import').addEventListener('click', h.importSave);
 }

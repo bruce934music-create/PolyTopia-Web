@@ -16,7 +16,12 @@ export function endTurn(s, data) {
   }
   const bonus = s.players[next].isAI ? (data.difficulty[s.difficulty]?.incomeBonus ?? 0) : 0; // 電腦難度收入加減
   s.players[next].stars += Math.max(0, calcIncome(s, next) + bonus);
-  const alive = s.players.filter(p => owns(p.id));
+  return checkWinner(s);
+}
+
+// 只剩一位玩家擁有城市 → 立刻獲勝（佔領城市後也會呼叫）
+export function checkWinner(s) {
+  const alive = s.players.filter(p => s.cities.some(c => c.owner === p.id));
   if (alive.length === 1) s.winner = alive[0].id;
   return s;
 }
