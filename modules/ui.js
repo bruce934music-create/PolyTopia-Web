@@ -12,7 +12,7 @@ export function renderStart(el, pick, difficulty, h) {
       `<button class="lv${k === pick.level ? ' on' : ''}" data-level="${k}">${svgIcon('star', 14).repeat(d.stars)} ${d.name}</button>`).join('')}</div>
     <p><button id="go" class="go">開始新遊戲</button></p>
     <p>${h.resume ? '<button id="resume">繼續上次遊戲</button>' : ''}<button id="import-start">匯入存檔</button></p>
-    <p><small>V303</small></p></div>`;
+    <p><small>V304</small></p></div>`;
   const again = () => renderStart(el, pick, difficulty, h);
   el.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { pick.color = b.dataset.color; again(); });
   el.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { pick.level = b.dataset.level; again(); });
