@@ -36,7 +36,7 @@ export function getAttackTargets(s, unit, data) {
 // 防守加成：森林或自己的城市 +50%
 const bonus = (s, u) => (s.map[u.y][u.x].terrain === 'forest' || cityAt(s, u.x, u.y)?.owner === u.owner ? 1.5 : 1);
 
-function damage(s, a, d, data) {
+export function damage(s, a, d, data) {
   const A = data.units[a.type], D = data.units[d.type];
   const af = A.atk * a.hp / A.hp, df = D.def * d.hp / D.hp * bonus(s, d);
   return Math.round(af / (af + df) * A.atk * 4.5);

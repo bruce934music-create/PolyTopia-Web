@@ -22,7 +22,7 @@ export function refreshSelection(s, ui, data) {
 export function bindInput(canvas, getState, ui, dispatch, redraw) {
   canvas.addEventListener('click', e => {
     const s = getState();
-    if (s.winner !== null || s.players[s.currentPlayer].isAI) return;
+    if (!s || s.winner !== null || s.players[s.currentPlayer].isAI) return;
     const r = canvas.getBoundingClientRect(), T = r.width / s.size;
     const x = Math.floor((e.clientX - r.left) / T), y = Math.floor((e.clientY - r.top) / T);
     const sel = ui.selected;

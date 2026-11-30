@@ -14,7 +14,8 @@ export function endTurn(s, data) {
     }
     u.moved = u.attacked = false;
   }
-  s.players[next].stars += calcIncome(s, next);
+  const bonus = s.players[next].isAI ? (data.difficulty[s.difficulty]?.incomeBonus ?? 0) : 0; // 電腦難度收入加減
+  s.players[next].stars += Math.max(0, calcIncome(s, next) + bonus);
   const alive = s.players.filter(p => owns(p.id));
   if (alive.length === 1) s.winner = alive[0].id;
   return s;

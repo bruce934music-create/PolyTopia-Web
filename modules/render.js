@@ -1,28 +1,18 @@
-const TERRAIN = { grass: '#93d16f', forest: '#4f9d4a', mountain: '#a3a6a8', water: '#5fb3e6' };
-const RES = { fruit: '🍎', animal: '🦌', ore: '💎', mine: '⛏️' };
+import { drawTerrain, drawResource, drawCity, drawIcon } from './sprites.js';
 
 export function render(canvas, s, ui, data) {
   const ctx = canvas.getContext('2d'), n = s.size, T = canvas.width / n;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const t = s.map[y][x];
-    ctx.fillStyle = TERRAIN[t.terrain]; ctx.fillRect(x * T, y * T, T, T);
-    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.strokeRect(x * T, y * T, T, T);
-    if (t.terrain === 'mountain') { ctx.font = `${T * .5}px sans-serif`; ctx.fillText('⛰️', (x + .5) * T, (y + .5) * T); }
-    if (t.terrain === 'forest') { ctx.font = `${T * .45}px sans-serif`; ctx.fillText('🌲', (x + .5) * T, (y + .5) * T); }
-    if (t.resource) { ctx.font = `${T * .32}px sans-serif`; ctx.fillText(RES[t.resource], (x + .78) * T, (y + .25) * T); }
-    if (t.resource === 'mine') { ctx.fillStyle = s.players[t.owner].color; ctx.fillRect(x * T, y * T, T * .16, T); }
+    drawTerrain(ctx, x, y, T, t.terrain);
+    if (t.resource) drawResource(ctx, t.resource, (x + .76) * T, (y + .3) * T, T * .42);
+    if (t.resource === 'mine') { ctx.fillStyle = s.players[t.owner].color; ctx.fillRect(x * T, y * T, T * .12, T); }
   }
 
-  for (const c of s.cities) {
-    ctx.fillStyle = c.owner === null ? '#d8d2c4' : s.players[c.owner].color;
-    ctx.fillRect(c.x * T + T * .12, c.y * T + T * .12, T * .76, T * .76);
-    ctx.fillStyle = c.owner === null ? '#444' : '#fff'; ctx.font = `bold ${T * .17}px sans-serif`;
-    ctx.fillText((c.capital ? '★' : '') + 'Lv' + c.level, (c.x + .5) * T, (c.y + .2) * T);
-    ctx.fillText(`${c.pop}/${c.level + 1}`, (c.x + .5) * T, (c.y + .34) * T);
-  }
+  for (const c of s.cities)
+    drawCity(ctx, c.x, c.y, T, { color: c.owner === null ? '#d8cfb8' : s.players[c.owner].color, level: c.level, pop: c.pop, capital: c.capital });
 
   ctx.fillStyle = 'rgba(255,255,255,.5)';
   for (const p of ui.moves) ctx.fillRect(p.x * T, p.y * T, T, T);
@@ -34,13 +24,15 @@ export function render(canvas, s, ui, data) {
   for (const u of s.units) {
     const mine = u.owner === s.currentPlayer;
     const done = mine && u.moved && u.attacked, half = mine && u.moved && !u.attacked;
-    const cx = (u.x + .5) * T, cy = (u.y + .5) * T;
+    const cx = (u.x + .5) * T, cy = (u.y + .46) * T, max = data.units[u.type].hp, ratio = u.hp / max;
     ctx.globalAlpha = done ? .5 : 1;   // 已行動：灰色、半透明
-    ctx.beginPath(); ctx.arc(cx, cy, T * .28, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(cx, cy, T * .3, 0, Math.PI * 2);
     ctx.fillStyle = done ? '#7d8489' : s.players[u.owner].color; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = done ? 'rgba(0,0,0,.3)' : half ? '#f2c230' : '#fff'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${T * .3}px sans-serif`; ctx.fillText(data.units[u.type].icon, cx, cy);
-    ctx.fillStyle = '#000'; ctx.font = `bold ${T * .2}px sans-serif`; ctx.fillText(u.hp, cx, (u.y + .88) * T);
+    drawIcon(ctx, u.type, cx, cy, T * .4, '#fff');
+    const bw = T * .56, bx = cx - bw / 2, by = (u.y + .84) * T;   // 血條
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(bx, by, bw, T * .09);
+    ctx.fillStyle = ratio > .5 ? '#3ddc6b' : ratio > .25 ? '#f2c230' : '#e5484d'; ctx.fillRect(bx, by, bw * ratio, T * .09);
     ctx.globalAlpha = 1;
   }
 

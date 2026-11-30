@@ -1,5 +1,5 @@
 // 遊戲狀態規格（所有模組共用）：
-// { turn, currentPlayer, size, nextId, winner,
+// { turn, currentPlayer, size, nextId, winner, difficulty('easy|normal|hard'),
 //   map[y][x]: { terrain:'grass|forest|mountain|water', resource:null|'fruit'|'animal'|'ore'|'mine', owner?(礦坑擁有者) },
 //   players: [{ id, name, color, stars, isAI }],
 //   cities:  [{ id, owner|null, x, y, level, pop, range, capital }],
@@ -12,9 +12,9 @@ export function assignColors(s, mine = PALETTE[0]) {
   s.players.forEach((p, i) => { p.color = i === 0 ? mine : rest[i - 1]; });
 }
 
-export function createState({ size = 12, players = 2, color } = {}) {
+export function createState({ size = 12, players = 2, color, difficulty = 'normal' } = {}) {
   const s = {
-    turn: 1, currentPlayer: 0, size, nextId: 1, winner: null,
+    turn: 1, currentPlayer: 0, size, nextId: 1, winner: null, difficulty,
     map: [], cities: [], units: [],
     players: Array.from({ length: players }, (_, i) => ({
       id: i, name: i === 0 ? '玩家' : `電腦${i}`, color: PALETTE[i], stars: 5, isAI: i > 0,
