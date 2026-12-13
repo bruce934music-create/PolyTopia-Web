@@ -1,7 +1,8 @@
-// 工程模式（測試用）：在遊戲畫面直接打字，不用點輸入框。不要時刪掉這個檔案和 main.js 裡的 bindCheat 即可。
+// 工程師測試碼（開發測試用，保留）：在遊戲畫面直接打 SHOW ME RIDER / SWORD / ARCHER / SHIELD，
+// 不用點輸入框，就能在首都生一隻單位方便測試。測試碼不受單位上限限制。
 import { makeUnit, unitAt } from './state.js';
 
-const CODES = { SHOWMERIDER: 'rider', SHOWMESWORD: 'warrior', SHOWMEARCHER: 'archer' };
+const CODES = { SHOWMERIDER: 'rider', SHOWMESWORD: 'warrior', SHOWMEARCHER: 'archer', SHOWMESHIELD: 'shield' };
 
 export function bindCheat(onCode) {
   let buf = '';

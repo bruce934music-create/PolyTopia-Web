@@ -1,5 +1,6 @@
 {
   "warrior": { "name": "劍士", "icon": "劍", "cost": 2, "hp": 10, "atk": 2, "def": 2, "move": 1, "range": 1 },
   "archer":  { "name": "弓手", "icon": "弓", "cost": 3, "hp": 10, "atk": 2, "def": 1, "move": 1, "range": 2 },
-  "rider":   { "name": "騎兵", "icon": "騎", "cost": 3, "hp": 10, "atk": 2, "def": 1, "move": 2, "range": 1 }
+  "rider":   { "name": "騎兵", "icon": "騎", "cost": 3, "hp": 10, "atk": 2, "def": 1, "move": 2, "range": 1 },
+  "shield":  { "name": "盾牌兵", "icon": "盾", "cost": 3, "hp": 12, "atk": 1, "def": 3, "move": 1, "range": 1 }
 }

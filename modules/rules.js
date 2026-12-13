@@ -61,7 +61,20 @@ export function applyAction(state, action, data) {
       if (!getValidMoves(s, unit, data).some(p => p.x === action.x && p.y === action.y)) return err('無法移動到該處');
       unit.x = action.x; unit.y = action.y; unit.moved = true;
       const c = cityAt(s, unit.x, unit.y);
-      if (c && c.owner !== unit.owner) { c.owner = unit.owner; unit.attacked = true; checkWinner(s); } // 佔領後本回合結束
+      if (c && c.owner !== unit.owner) { // 佔領後本回合結束
+        const prevOwner = c.owner;
+        c.owner = unit.owner; unit.attacked = true;
+        // 城市範圍內的礦坑一併轉給佔領者
+        for (let y = c.y - c.range; y <= c.y + c.range; y++)
+          for (let x = c.x - c.range; x <= c.x + c.range; x++) {
+            const t = s.map[y]?.[x];
+            if (t && t.resource === 'mine') t.owner = unit.owner;
+          }
+        // 佔領某玩家最後一座城市 → 該玩家被淘汰，移除其所有單位（為 3~4 人模式準備）
+        if (prevOwner !== null && !s.cities.some(o => o.owner === prevOwner))
+          s.units = s.units.filter(u => u.owner !== prevOwner);
+        checkWinner(s);
+      }
       return { state: s };
     }
     case 'attack': {

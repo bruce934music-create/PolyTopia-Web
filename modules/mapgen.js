@@ -2,13 +2,15 @@ import { newId, makeUnit, cityAt, dist } from './state.js';
 
 const passable = t => t !== 'water' && t !== 'mountain';
 
-// 產生地圖；如果有城市走不到（被山或水圍住）就重新產生
+// 產生地圖；如果有城市走不到（被山或水圍住）就重新產生。
+// 試 100 次仍不行時不默默用壞地圖，改為開鑿路徑保證每座城市可達。
 export function generateMap(state, data) {
   for (let tries = 0; tries < 100; tries++) {
     state.map = []; state.cities = []; state.units = []; state.nextId = 1;
     build(state, data);
     if (allReachable(state)) return;
   }
+  ensureReachable(state);
 }
 
 function build(state, data) {
@@ -40,8 +42,8 @@ function build(state, data) {
   }
 }
 
-// 從第一座首都出發做 BFS（8 方向，跟單位移動規則一樣），確認每座城市都走得到
-function allReachable(s) {
+// 從第一座首都出發做 BFS（8 方向，跟單位移動規則一樣），回傳走得到的格子集合
+function reachableFrom(s) {
   const start = s.cities[0], key = p => p.x + ',' + p.y;
   const seen = new Set([key(start)]), queue = [start];
   while (queue.length) {
@@ -52,5 +54,26 @@ function allReachable(s) {
       seen.add(k); queue.push({ x, y });
     }
   }
-  return s.cities.every(c => seen.has(key(c)));
+  return seen;
+}
+
+function allReachable(s) {
+  const seen = reachableFrom(s);
+  return s.cities.every(c => seen.has(c.x + ',' + c.y));
+}
+
+// 保底修復：對每座走不到的城市，沿 L 形路徑（先橫後直）把山/水開鑿成草地，
+// 直到連回首都的連通區。開鑿會清掉該格資源；城市本身的格子不動。
+export function ensureReachable(s) {
+  const home = s.cities[0];
+  for (const c of s.cities) {
+    if (reachableFrom(s).has(c.x + ',' + c.y)) continue;
+    let { x, y } = c;
+    const carve = (cx, cy) => {
+      if (!passable(s.map[cy][cx].terrain)) s.map[cy][cx] = { terrain: 'grass', resource: null };
+    };
+    while (x !== home.x) { x += Math.sign(home.x - x); carve(x, y); }
+    while (y !== home.y) { y += Math.sign(home.y - y); carve(x, y); }
+  }
+  return s;
 }
