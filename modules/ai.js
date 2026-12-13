@@ -6,7 +6,7 @@
 // 註：試過「怕被反擊就不靠近」「殘血就撤退」，AI 對打測試反而輸比較多（搶城太慢），所以沒有採用。
 import { applyAction, getValidMoves, getAttackTargets } from './rules.js';
 import { dist, unitAt, cityAt } from './state.js';
-import { HARVEST, EXPAND_COST, MAX_RANGE, canHarvest } from './economy.js';
+import { HARVEST, EXPAND_COST, MAX_RANGE, canHarvest, harvestCity, unitCap, unitCount } from './economy.js';
 
 const passable = t => t !== 'water' && t !== 'mountain';
 const key = p => p.x + ',' + p.y;
@@ -68,7 +68,7 @@ function pickGoal(s, u, pid, path, claimed) {
   let best = null, bestScore = 0;
   for (const { g, v } of cands) {
     const d = reach(g); if (d === Infinity) continue;
-    const sc = v * (claimed.has(key(g)) && cityAt(s, g.x, g.y) ? .4 : 1) / (d + 2);
+    const sc = v / (d + 2); // 不分散目標：多隻單位集中打同一座城，才突破得了防守加成與回血
     if (sc > bestScore) { bestScore = sc; best = g; }
   }
   return best;
@@ -152,8 +152,11 @@ function simpleEconomy(get, pid, data, L, run) {
       if (stars() >= L.harvestMin) run({ type: 'harvest', x: c.x + dx, y: c.y + dy });
     if (stars() >= L.expandMin) run({ type: 'expand', cityId: c.id });
   }
-  for (const c of get().cities.filter(c => c.owner === pid))
-    run({ type: 'build', cityId: c.id, item: Math.random() < .5 ? 'archer' : 'warrior' }) || run({ type: 'build', cityId: c.id, item: 'warrior' });
+  for (const c of get().cities.filter(c => c.owner === pid)) {
+    const r = Math.random();
+    run({ type: 'build', cityId: c.id, item: r < .4 ? 'archer' : r < .65 && data.units.shield ? 'shield' : 'warrior' })
+      || run({ type: 'build', cityId: c.id, item: 'warrior' });
+  }
 }
 
 function smartEconomy(get, pid, data, L, run) {
@@ -161,29 +164,31 @@ function smartEconomy(get, pid, data, L, run) {
   const myCities = () => get().cities.filter(c => c.owner === pid);
   const s0 = get(), mine = s0.units.filter(u => u.owner === pid), enemy = s0.units.filter(u => u.owner !== pid);
   const danger = enemy.some(e => myCities().some(c => dist(e, c) <= 3));
-  const wantArmy = Math.min(10, myCities().length + 2);
+  const wantArmy = Math.min(10, myCities().length + 2, unitCap(s0, pid)); // 不超過單位上限
   const needArmy = danger || mine.length < wantArmy || mine.length < enemy.length;
 
-  const build = () => {   // 每座城市造一隻（城上沒單位才行），離敵人近的城市先造
+  const build = (dangerous = false) => {   // 每座城市造一隻（城上沒單位才行），離敵人近的城市先造
+    if (unitCount(get(), pid) >= unitCap(get(), pid)) return; // 已達單位上限就略過
     const front = myCities().sort((a, b) => nearestEnemy(get(), a, pid) - nearestEnemy(get(), b, pid));
     for (const c of front) {
-      const item = pickUnit(get(), pid, data);
+      const item = pickUnit(get(), pid, data, dangerous);
       run({ type: 'build', cityId: c.id, item }) || run({ type: 'build', cityId: c.id, item: 'warrior' });
     }
   };
 
-  if (needArmy) build();
+  if (needArmy) build(danger);
 
-  // 投資：礦坑（5 星換每回合 +2）優先，其次是「離升級最近」的城市的水果、動物
+  // 投資：礦坑（蓋新的或奪回敵方的，5 星換每回合 +2）優先，
+  // 其次是「離升級最近」的城市的水果、動物
   for (let guard = 0; guard < 20; guard++) {
     const s = get(), opts = [];
     for (let y = 0; y < s.size; y++) for (let x = 0; x < s.size; x++) {
       const r = s.map[y][x].resource, h = HARVEST[r];
       if (!h || !canHarvest(s, x, y, pid) || h.cost > stars()) continue;
-      if (r === 'ore') opts.push({ x, y, v: 2 / h.cost });
+      if (r === 'ore' || r === 'mine') opts.push({ x, y, v: 2 / h.cost }); // mine = 奪回敵方礦坑
       else {
-        const c = s.cities.find(c => c.owner === pid && dist(c, { x, y }) <= c.range);
-        opts.push({ x, y, v: 1 / ((c.level + 1 - c.pop) * h.cost) });
+        const c = harvestCity(s, x, y, pid);
+        if (c) opts.push({ x, y, v: 1 / ((c.level + 1 - c.pop) * h.cost) });
       }
     }
     if (!opts.length || stars() < L.harvestMin) break;
@@ -208,8 +213,12 @@ function smartEconomy(get, pid, data, L, run) {
 const nearestEnemy = (s, c, pid) => Math.min(99, ...s.units.filter(e => e.owner !== pid).map(e => dist(e, c)));
 
 // 兵種：還有中立城市時要有騎兵去搶；平時弓手、劍士各半（劍士在前面擋，弓手在後面打）
-function pickUnit(s, pid, data) {
+function pickUnit(s, pid, data, danger = false) {
   const mine = s.units.filter(u => u.owner === pid), n = k => mine.filter(u => u.type === k).length;
+  // 危險時先造一隻盾牌兵守城（同時最多一隻；模擬顯示盾牌兵太多會拖成僵局）
+  if (danger && data.units.shield && n('shield') < 1) return 'shield';
   if (s.cities.some(c => c.owner === null) && n('rider') < 2 && data.units.rider) return 'rider';
+  // 後期中立城市搶完後也要有騎兵：移動 2 能繞防線、搶空城，是打破僵局的關鍵
+  if (s.turn > 15 && data.units.rider && n('rider') * 2 < n('warrior') + n('archer')) return 'rider';
   return n('archer') < n('warrior') ? 'archer' : 'warrior';
 }

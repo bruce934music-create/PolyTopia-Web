@@ -9,10 +9,24 @@ import { updateUI, renderStart } from './modules/ui.js';
 import { bindCheat, giveUnit } from './modules/cheat.js';
 import { saveGame, loadGame, clearSave, exportGame, importGame } from './modules/save.js';
 
-const load = async f => (await fetch(f)).json();
-const data = { units: await load('data/units.json'), difficulty: await load('data/difficulty.json') };
 const canvas = document.getElementById('board');
 const startEl = document.getElementById('start');
+const load = async f => {
+  const r = await fetch(f);
+  if (!r.ok) throw new Error(`${f} 載入失敗（HTTP ${r.status}）`);
+  return r.json();
+};
+let data;
+try {
+  data = { units: await load('data/units.json'), difficulty: await load('data/difficulty.json') };
+} catch (e) { // 資料讀不到就顯示錯誤，不要整頁空白（常見原因：直接雙擊 index.html）
+  console.error(e);
+  startEl.innerHTML = '<div class="card"><h2>遊戲資料載入失敗</h2>' +
+    '<p>讀不到 data/ 裡的設定檔。請透過網頁伺服器開啟（例如在專案資料夾執行 ' +
+    '<code>python -m http.server 8000</code> 後開 http://localhost:8000），' +
+    '不要直接雙擊 index.html。</p><p><button class="go" onclick="location.reload()">重新載入</button></p></div>';
+  throw e;
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ui = { selected: null, moves: [], targets: [], harvestable: [], msg: '' };
 const pick = { color: PALETTE[0], level: 'normal' };   // 開始畫面的選擇
@@ -61,7 +75,8 @@ function persist() {
   else if (!state.players[state.currentPlayer].isAI) saveGame(state);
 }
 
-function nextUnit() { // 跳到下一個還沒行動完的單位
+function nextUnit() { // 跳到下一個還沒行動完的單位（AI 回合不動作）
+  if (state.players[state.currentPlayer].isAI) return;
   const list = state.units.filter(u => u.owner === state.currentPlayer && !(u.moved && u.attacked));
   if (!list.length) { ui.msg = '所有單位都已行動'; return redraw(); }
   const i = list.findIndex(u => ui.selected && ui.selected.type === 'unit' && u.id === ui.selected.id);
@@ -112,9 +127,9 @@ async function runAI() {
 }
 
 bindInput(canvas, () => state, ui, dispatch, redraw);
-bindCheat(type => {   // 工程模式：SHOW ME RIDER / SWORD / ARCHER
+bindCheat(type => {   // 工程師測試碼：SHOW ME RIDER / SWORD / ARCHER / SHIELD（開發測試用，保留）
   if (!state || state.winner !== null || state.players[state.currentPlayer].isAI) return;
   const s = giveUnit(state, type, data);
-  if (s) { state = s; ui.msg = `工程模式：+1 ${data.units[type].name}`; persist(); redraw(); }
+  if (s) { state = s; ui.msg = `工程師測試碼：+1 ${data.units[type].name}`; persist(); redraw(); }
 });
 newGame();

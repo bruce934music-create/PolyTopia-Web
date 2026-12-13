@@ -14,8 +14,12 @@ export function endTurn(s, data) {
     }
     u.moved = u.attacked = false;
   }
-  const bonus = s.players[next].isAI ? (data.difficulty[s.difficulty]?.incomeBonus ?? 0) : 0; // 電腦難度收入加減
-  s.players[next].stars += Math.max(0, calcIncome(s, next) + bonus);
+  // 第一輪雙方都不領收入（先手用開局 5 星、後手也不先領），第二輪起才正常領；
+  // 難度 incomeBonus 同樣第二輪起算。turn 在輪回玩家 0 時 +1，所以 turn>1 就是第二輪起。
+  if (s.turn > 1) {
+    const bonus = s.players[next].isAI ? (data.difficulty[s.difficulty]?.incomeBonus ?? 0) : 0; // 電腦難度收入加減
+    s.players[next].stars += Math.max(0, calcIncome(s, next) + bonus);
+  }
   return checkWinner(s);
 }
 
