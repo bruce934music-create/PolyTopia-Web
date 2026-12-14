@@ -78,7 +78,12 @@ export function updateUI(s, ui, data, h) {
     佔領最後一座敵方城市就立刻獲勝。<br>
     森林和城市內防禦 +50%，進入森林後本回合不能再走。山和水不能通行。<br>
     亮白框＝可行動，黃框＝已移動可攻擊，灰色＝已行動完。沒行動的單位下回合回血。按 Esc 取消選取。<br>
-    遊戲會自動存在這個瀏覽器裡，重新整理後按「繼續上次遊戲」。要換電腦或備份，請用「匯出存檔」下載 .json 檔。</p></details>`;
+    遊戲會自動存在這個瀏覽器裡，重新整理後按「繼續上次遊戲」。要換電腦或備份，請用「匯出存檔」下載 .json 檔。<br><br>
+    <b>工程師測試碼</b>（開發測試用）：在遊戲畫面直接用鍵盤輸入，不用點輸入框，空格可以省略。單位會生成在首都附近，可立即行動，不受單位上限限制。<br>
+    <code>SHOW ME SWORD</code>：劍士<br>
+    <code>SHOW ME ARCHER</code>：弓箭手<br>
+    <code>SHOW ME RIDER</code>：騎士<br>
+    <code>SHOW ME SHIELD</code>：盾牌兵</p></details>`;
   el.innerHTML = html;
 
   el.querySelectorAll('[data-build]').forEach(b => b.addEventListener('click', () => h.build(sel.id, b.dataset.build)));

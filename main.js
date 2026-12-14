@@ -5,7 +5,7 @@ import { applyAction } from './modules/rules.js';
 import { aiPlay } from './modules/ai.js';
 import { render } from './modules/render.js';
 import { bindInput, refreshSelection } from './modules/input.js';
-import { updateUI, renderStart } from './modules/ui.js';
+import { updateUI, renderStart } from './modules/ui.js?v=20261214-help';
 import { bindCheat, giveUnit } from './modules/cheat.js';
 import { saveGame, loadGame, clearSave, exportGame, importGame } from './modules/save.js';
 
